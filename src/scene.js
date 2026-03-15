@@ -1,31 +1,59 @@
-import { box, sin, cos, rand } from './helpers.js';
+import { box } from './helpers.js';
 
-let boxes = [];
+const gs = 15;
+const c = Math.pow(gs, 3);
+let im;
+let c_lvl = 0;
 
 export function setup(s) {
-  boxes = [];
-  for (let i = 0; i < 500; i++) {
-    const t = i * rand(0.15, 0.2);
-    const r = 3 + sin(t, 1, 1);
+  while (s.children.length > 0) s.remove(s.children[0]);
 
-    const m = box(0.4, 0.4, 0.4)
-      .at(
-        cos(t, 1, r),
-        sin(t, 1, r),
-        t * 0.25
-      )
-      .add(s);
-    boxes.push(m);
+  im = box(0.8, 0.8, 0.8, c);
+  im.mat(0x7777ff, 0.8, 0.2);
+
+  let i = 0;
+  for (let x = 0; x < gs; x++) {
+    for (let y = 0; y < gs; y++) {
+      for (let z = 0; z < gs; z++) {
+        im.at(
+          i++,
+          (x - gs / 2) * 1.5,
+          (y - gs / 2) * 1.5,
+          (z - gs / 2) * 1.5
+        );
+      }
+    }
   }
+
+  im.add(s);
 }
 
 export function update(t, s) {
-  s.rotation += 0.001;
-  boxes.forEach((_, i) => {
-    _.color(`hsl(${(t * 50 + i) % 360}, 100%, 50%)`);
-    _.rot(0, s.rotation, 0);
-    const sc = Math.sin(t + i * 0.1) * 0.5 + 1;
-    const dist = _.pos.length();
-    _.scale(sc, Math.sin(t - dist * 2.0) + 1.5, sc);
-  });
+  const t_lvl = s.eq ? s.lvl * 3 : 0;
+  c_lvl += (t_lvl - c_lvl) * 0.5;
+
+  let i = 0;
+  for (let x = 0; x < gs; x++) {
+    for (let y = 0; y < gs; y++) {
+      for (let z = 0; z < gs; z++) {
+        const px = (x - gs / 2) * 1.5;
+        const py = (y - gs / 2) * 1.5;
+        const pz = (z - gs / 2) * 1.5;
+
+        const dt = Math.sqrt(px * px + py * py + pz * pz);
+        const w = Math.sin(t * 2 - dt * 0.5);
+        const wn = (w + 1) * 0.25;
+        im.at(i, px, py + w * 0.5, pz);
+
+        const bs = 0.8;
+        im.scale(i, 0.2 + wn * bs + c_lvl);
+
+        im.rot(i, t + py * 0.2, 0, 0);
+        i++;
+      }
+    }
+  }
+
+  im.up();
+  s.rotation += 0.001 * s.speed;
 }
